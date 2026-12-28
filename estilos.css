@@ -11,17 +11,51 @@
   font-display: swap;
 }
 
-/* Colores para personalizar */
-:root {
-  --fondo: #e4ebf2;
+/* ---------- Los dos estilos: colores y formas para personalizar ---------- */
+
+/* También valen para cada botón del selector, que se pinta con su propio estilo. */
+[data-estilo="caramelo"], [data-elegir="caramelo"] {
+  --fondo: #ffd84d;
   --hoja: #ffffff;
-  --cuadricula: #dce8f4;
-  --tinta: #1b2a3d;
-  --tinta-suave: #48586b;
-  --x: #1746b8;
-  --o: #c2242f;
-  --ganadora: #ffe98a;
+  --hoja-activa: #fff0b8;
+  --tinta: #3b1d5e;
+  --tinta-suave: #5d4480;
+  --x: #6a2bc4;
+  --o: #c01a55;
+  --ganadora: #a8f0c6;
+  --borde: 3px;
+  --radio: 16px;
+  --trazo: 20;
 }
+[data-estilo="pizarron"], [data-elegir="pizarron"] {
+  --fondo: #1f4a3a;
+  --hoja: #28594a;
+  --hoja-activa: #34705d;
+  --tinta: #f4f1e6;
+  --tinta-suave: #d3dccf;
+  --x: #ffe07a;
+  --o: #ffb3b8;
+  --ganadora: #f4f1e6;
+  --borde: 2px;
+  --radio: 4px;
+  --trazo: 10;
+}
+
+/* Caramelo: casillas sueltas, como botones. */
+[data-estilo="caramelo"] .tablero { gap: 10px; padding-bottom: 5px; }
+[data-estilo="caramelo"] .celda { border-radius: 20px; box-shadow: 0 5px 0 #d9a900; }
+
+/* Pizarrón: líneas de tiza (el espacio entre casillas) y marco de madera. */
+[data-estilo="pizarron"] { color-scheme: dark; }
+[data-estilo="pizarron"] .tablero {
+  gap: 5px;
+  background: var(--tinta);
+  border: 12px solid #a9713f;
+  border-radius: 6px;
+}
+[data-estilo="pizarron"] .celda.ganadora { color: var(--fondo); }
+
+/* ---------- Base común ---------- */
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -47,9 +81,10 @@ body {
 }
 .panel, .mesa { display: grid; gap: 12px; min-width: 0; }
 
+header { display: flex; align-items: center; justify-content: space-between; }
+
 h1 {
   margin: 0;
-  text-align: center;
   font-size: 2.25rem;
   line-height: 1;
   letter-spacing: 0.08em;
@@ -58,8 +93,8 @@ h1 {
 button {
   min-height: 44px;
   padding: 6px 8px;
-  border: 2px solid var(--tinta);
-  border-radius: 8px;
+  border: var(--borde) solid var(--tinta);
+  border-radius: var(--radio);
   background: var(--hoja);
   color: var(--tinta);
   font: inherit;
@@ -70,6 +105,20 @@ button {
   touch-action: manipulation;
 }
 button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline-offset: 2px; }
+
+.estilos { --anillo: var(--tinta); display: flex; gap: 14px; margin-right: 6px; }
+.estilos button {
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-width: 2px;
+  border-radius: 50%;
+  background: var(--fondo);
+  color: var(--x);
+}
+.estilos [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 6px var(--anillo); }
+.estilos svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 20; stroke-linecap: round; }
 
 .opciones, .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .opciones [aria-pressed="true"] { background: var(--tinta); color: var(--hoja); }
@@ -95,7 +144,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline
 .marcador input {
   padding: 0;
   border: 2px solid currentColor;
-  border-radius: 8px;
+  border-radius: var(--radio);
   background: var(--hoja);
   color: inherit;
   text-align: center;
@@ -113,15 +162,10 @@ button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline
   font-weight: 700;
 }
 
-/* Hoja cuadriculada: las líneas del tablero son el espacio entre celdas. */
 .tablero {
   aspect-ratio: 1;
   display: grid;
   grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
-  gap: 5px;
-  background: var(--tinta);
-  border: 10px solid var(--hoja);
-  border-radius: 12px;
 }
 .celda {
   min-height: 0;
@@ -130,10 +174,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline
   border-radius: 0;
   display: grid;
   place-items: center;
-  background:
-    linear-gradient(var(--cuadricula) 1px, transparent 1px) 0 0 / 20% 20%,
-    linear-gradient(90deg, var(--cuadricula) 1px, transparent 1px) 0 0 / 20% 20%,
-    var(--hoja);
+  background: var(--hoja);
 }
 .celda[aria-disabled="true"] { cursor: default; }
 .celda:focus-visible { outline-offset: -6px; }
@@ -142,7 +183,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline
   width: 64%;
   fill: none;
   stroke: currentColor;
-  stroke-width: 14;
+  stroke-width: var(--trazo);
   stroke-linecap: round;
   animation: aparecer 0.15s ease-out;
 }
@@ -151,7 +192,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline
 
 @keyframes aparecer { from { transform: scale(0.6); opacity: 0; } }
 @media (hover: hover) {
-  .celda:not([aria-disabled="true"]):hover { background: var(--cuadricula); }
+  .celda:not([aria-disabled="true"]):hover { background: var(--hoja-activa); }
 }
 @media (prefers-reduced-motion: reduce) { .celda svg { animation: none; } }
 

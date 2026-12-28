@@ -200,6 +200,23 @@ for (const ficha of ["X", "O"]) {
   });
 }
 
+const raiz = document.documentElement;
+const botonesEstilo = document.querySelectorAll("[data-elegir]");
+
+function marcarEstilo() {
+  botonesEstilo.forEach((b) => b.setAttribute("aria-pressed", b.dataset.elegir === raiz.dataset.estilo));
+}
+
+botonesEstilo.forEach((b) =>
+  b.addEventListener("click", () => {
+    raiz.dataset.estilo = b.dataset.elegir;
+    try {
+      localStorage.setItem("tateti-estilo", b.dataset.elegir);
+    } catch {}
+    marcarEstilo();
+  }));
+marcarEstilo();
+
 $("nueva").addEventListener("click", nuevaPartida);
 $("borrar").addEventListener("click", reiniciarTodo);
 
