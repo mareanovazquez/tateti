@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TATETI</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <!-- Las mayúsculas las pone el CSS (text-transform), así los lectores de pantalla leen bien. -->
+  <main class="juego">
+    <section class="panel">
+      <h1>Tateti</h1>
+
+      <div class="opciones" role="group" aria-label="Modo de juego">
+        <button type="button" data-modo="maquina">1 jugador</button>
+        <button type="button" data-modo="dos">2 jugadores</button>
+      </div>
+
+      <div class="opciones" id="dificultad" role="group" aria-label="Dificultad">
+        <button type="button" data-nivel="facil">Fácil</button>
+        <button type="button" data-nivel="dificil">Difícil</button>
+      </div>
+
+      <dl class="marcador">
+        <div class="x"><dt id="nombre-x"></dt><dd id="puntos-x">0</dd></div>
+        <div><dt>Empates</dt><dd id="puntos-empate">0</dd></div>
+        <div class="o"><dt id="nombre-o"></dt><dd id="puntos-o">0</dd></div>
+      </dl>
+    </section>
+
+    <section class="mesa">
+      <p class="mensaje" id="mensaje" role="status"></p>
+      <div class="tablero" id="tablero" role="group" aria-label="Tablero"></div>
+      <div class="acciones">
+        <button type="button" id="nueva">Nueva partida</button>
+        <button type="button" id="borrar">Borrar puntos</button>
+      </div>
+    </section>
+  </main>
+  <script src="juego.js"></script>
+</body>
+</html>

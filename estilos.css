@@ -1,0 +1,148 @@
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fuentes/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fuentes/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Colores para personalizar */
+:root {
+  --fondo: #e4ebf2;
+  --hoja: #ffffff;
+  --cuadricula: #dce8f4;
+  --tinta: #1b2a3d;
+  --tinta-suave: #48586b;
+  --x: #1746b8;
+  --o: #c2242f;
+  --ganadora: #ffe98a;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 400 1.125rem/1.3 "Atkinson Hyperlegible", Verdana, sans-serif;
+  text-transform: uppercase;
+}
+
+/* El ancho se limita también por el alto, para que todo entre sin scroll. */
+.juego {
+  width: min(100%, 480px, max(260px, 100dvh - 390px));
+  display: grid;
+  gap: 16px;
+}
+.panel, .mesa { display: grid; gap: 12px; min-width: 0; }
+
+h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 2.25rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+
+button {
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 2px solid var(--tinta);
+  border-radius: 8px;
+  background: var(--hoja);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible { outline: 4px solid var(--x); outline-offset: 2px; }
+
+.opciones, .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opciones [aria-pressed="true"] { background: var(--tinta); color: var(--hoja); }
+
+.marcador {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+.marcador dt { font-size: 0.9375rem; color: var(--tinta-suave); }
+.marcador dd { margin: 0; font-size: 1.75rem; font-weight: 700; line-height: 1.1; }
+.marcador .x > * { color: var(--x); }
+.marcador .o > * { color: var(--o); }
+
+.mensaje {
+  margin: 0;
+  min-height: 1.3em;
+  text-align: center;
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+/* Hoja cuadriculada: las líneas del tablero son el espacio entre celdas. */
+.tablero {
+  aspect-ratio: 1;
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  background: var(--tinta);
+  border: 10px solid var(--hoja);
+  border-radius: 12px;
+}
+.celda {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(var(--cuadricula) 1px, transparent 1px) 0 0 / 20% 20%,
+    linear-gradient(90deg, var(--cuadricula) 1px, transparent 1px) 0 0 / 20% 20%,
+    var(--hoja);
+}
+.celda[aria-disabled="true"] { cursor: default; }
+.celda:focus-visible { outline-offset: -6px; }
+.celda.ganadora { background: var(--ganadora); }
+.celda svg {
+  width: 64%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 14;
+  stroke-linecap: round;
+  animation: aparecer 0.15s ease-out;
+}
+.celda.x { color: var(--x); }
+.celda.o { color: var(--o); }
+
+@keyframes aparecer { from { transform: scale(0.6); opacity: 0; } }
+@media (hover: hover) {
+  .celda:not([aria-disabled="true"]):hover { background: var(--cuadricula); }
+}
+@media (prefers-reduced-motion: reduce) { .celda svg { animation: none; } }
+
+/* Celular acostado o ventana baja: opciones a la izquierda, tablero a la derecha. */
+@media (orientation: landscape) and (max-height: 700px) {
+  .juego {
+    width: auto;
+    grid-template-columns: minmax(0, 300px) clamp(190px, 100dvh - 150px, 480px);
+    gap: 32px;
+    align-items: center;
+  }
+  .mensaje { font-size: 1.125rem; }
+  .acciones button { font-size: 0.875rem; }
+}
