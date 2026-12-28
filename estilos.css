@@ -81,11 +81,11 @@ body {
 }
 .panel, .mesa { display: grid; gap: 12px; min-width: 0; }
 
-header { display: flex; align-items: center; justify-content: space-between; }
+header { display: flex; align-items: center; }
 
 h1 {
-  margin: 0;
-  font-size: 2.25rem;
+  margin: 0 auto 0 0;
+  font-size: 1.875rem;
   line-height: 1;
   letter-spacing: 0.08em;
 }
@@ -106,7 +106,7 @@ button {
 }
 button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline-offset: 2px; }
 
-.estilos { --anillo: var(--tinta); display: flex; gap: 14px; margin-right: 6px; }
+.estilos { --anillo: var(--tinta); display: flex; gap: 12px; margin-right: 12px; }
 .estilos button {
   width: 44px;
   padding: 0;
@@ -119,6 +119,11 @@ button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline
 }
 .estilos [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 6px var(--anillo); }
 .estilos svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 20; stroke-linecap: round; }
+
+.sonido { width: 44px; padding: 0; display: grid; place-items: center; border-width: 2px; border-radius: 50%; }
+.sonido svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sonido .parlante { fill: currentColor; }
+.sonido[aria-pressed="true"] .mudo, .sonido[aria-pressed="false"] .ondas { display: none; }
 
 .opciones, .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .opciones [aria-pressed="true"] { background: var(--tinta); color: var(--hoja); }

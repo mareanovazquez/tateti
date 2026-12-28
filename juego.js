@@ -50,6 +50,45 @@ function elegirJugada(tablero, ficha, nivel) {
   return alAzar(opciones.filter((_, n) => valores[n] === mejor));
 }
 
+/* ---------- Sonidos ---------- */
+
+// Cada nota: [frecuencia en Hz, cuándo empieza, cuánto dura] (en segundos).
+const SONIDOS = {
+  X: [[520, 0, 0.12]],
+  O: [[350, 0, 0.12]],
+  gana: [[523, 0.15, 0.15], [659, 0.27, 0.15], [784, 0.39, 0.15], [1047, 0.51, 0.4]],
+  pierde: [[392, 0.15, 0.2], [330, 0.33, 0.2], [262, 0.51, 0.45]],
+  empate: [[440, 0.15, 0.15], [440, 0.35, 0.25]],
+};
+const VOLUMEN = 0.25;
+
+let conSonido = true;
+try {
+  conSonido = localStorage.getItem("tateti-sonido") !== "no";
+} catch {}
+let audio; // se crea con el primer toque: antes, el navegador no deja sonar nada
+
+function sonar(nombre) {
+  if (!conSonido) return;
+  try {
+    audio ??= new AudioContext();
+    if (audio.state !== "running") audio.resume().catch(() => {});
+    for (const [frecuencia, inicio, duracion] of SONIDOS[nombre]) {
+      const desde = audio.currentTime + inicio;
+      const nota = audio.createOscillator();
+      const volumen = audio.createGain();
+      nota.type = "triangle";
+      nota.frequency.value = frecuencia;
+      volumen.gain.setValueAtTime(0, desde);
+      volumen.gain.linearRampToValueAtTime(VOLUMEN, desde + 0.01);
+      volumen.gain.exponentialRampToValueAtTime(0.001, desde + duracion);
+      nota.connect(volumen).connect(audio.destination);
+      nota.start(desde);
+      nota.stop(desde + duracion);
+    }
+  } catch {} // sin audio disponible se juega igual, en silencio
+}
+
 /* ---------- Estado ---------- */
 
 let modo = "maquina";
@@ -80,10 +119,13 @@ function reiniciarTodo() {
 
 function jugar(i) {
   tablero[i] = turno;
+  sonar(turno);
   const linea = lineaGanadora(tablero);
   if (linea || !libres(tablero).length) {
     final = { ganador: linea ? turno : null, linea: linea || [] };
     puntos[final.ganador || "empate"]++;
+    if (!linea) sonar("empate");
+    else sonar(modo === "maquina" && turno === "O" ? "pierde" : "gana");
     empieza = rival(empieza); // la próxima la empieza el otro
   } else {
     turno = rival(turno);
@@ -216,6 +258,25 @@ botonesEstilo.forEach((b) =>
     marcarEstilo();
   }));
 marcarEstilo();
+
+function marcarSonido() {
+  $("sonido").setAttribute("aria-pressed", conSonido);
+}
+
+$("sonido").addEventListener("click", () => {
+  conSonido = !conSonido;
+  try {
+    localStorage.setItem("tateti-sonido", conSonido ? "si" : "no");
+  } catch {}
+  // Al silenciar se corta también lo que esté sonando.
+  if (!conSonido) {
+    audio?.close();
+    audio = undefined;
+  }
+  sonar("X"); // al activarlo, una muestra
+  marcarSonido();
+});
+marcarSonido();
 
 $("nueva").addEventListener("click", nuevaPartida);
 $("borrar").addEventListener("click", reiniciarTodo);
