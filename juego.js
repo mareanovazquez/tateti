@@ -11,22 +11,6 @@ const DIBUJOS = {
   O: '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38"/></svg>',
 };
 
-const NOMBRES = {
-  maquina: { X: "Vos (X)", O: "Máquina (O)" },
-  dos: { X: "Jugador X", O: "Jugador O" },
-};
-
-const MENSAJES = {
-  maquina: {
-    turno: { X: "Tu turno", O: "Piensa la máquina…" },
-    gana: { X: "¡Ganaste!", O: "Ganó la máquina" },
-  },
-  dos: {
-    turno: { X: "Turno de X", O: "Turno de O" },
-    gana: { X: "¡Ganó X!", O: "¡Ganó O!" },
-  },
-};
-
 const DEMORA_MAQUINA = 500;
 
 /* ---------- Reglas ---------- */
@@ -72,6 +56,7 @@ let modo = "maquina";
 let nivel = "facil";
 let empieza = "X";
 let puntos;
+const nombres = leerNombres(); // vacío si el jugador no escribió nada
 let tablero;
 let turno;
 let final; // null mientras se juega; después { ganador, linea }
@@ -113,6 +98,24 @@ function continuar() {
   }
 }
 
+/* ---------- Nombres guardados ---------- */
+
+// Si el navegador no deja guardar, el juego sigue igual: solo no recuerda los nombres.
+function leerNombres() {
+  try {
+    return { X: localStorage.getItem("tateti-x") || "", O: localStorage.getItem("tateti-o") || "" };
+  } catch {
+    return { X: "", O: "" };
+  }
+}
+
+function guardarNombre(ficha, nombre) {
+  nombres[ficha] = nombre;
+  try {
+    localStorage.setItem(`tateti-${ficha.toLowerCase()}`, nombre);
+  } catch {}
+}
+
 /* ---------- Pantalla ---------- */
 
 const $ = (id) => document.getElementById(id);
@@ -128,8 +131,18 @@ const celdas = Array.from({ length: 9 }, (_, i) => {
 });
 
 function textoMensaje() {
-  if (!final) return MENSAJES[modo].turno[turno];
-  return final.ganador ? MENSAJES[modo].gana[final.ganador] : "¡Empate!";
+  if (final && !final.ganador) return "¡Empate!";
+  const ficha = final ? final.ganador : turno;
+
+  if (modo === "maquina") {
+    if (ficha === "O") return final ? "Ganó la máquina" : "Piensa la máquina…";
+    const coma = nombres.X && `, ${nombres.X}`;
+    return final ? `¡Ganaste${coma}!` : `Tu turno${coma}`;
+  }
+
+  // Con la ficha al lado del nombre se sabe siempre quién juega con qué.
+  const quien = nombres[ficha] ? `${nombres[ficha]} (${ficha})` : ficha;
+  return final ? `¡Ganó ${quien}!` : `Turno de ${quien}`;
 }
 
 function dibujar() {
@@ -148,8 +161,10 @@ function dibujar() {
   });
 
   $("mensaje").textContent = textoMensaje();
-  $("nombre-x").textContent = NOMBRES[modo].X;
-  $("nombre-o").textContent = NOMBRES[modo].O;
+  $("nombre-x").placeholder = modo === "maquina" ? "Tu nombre" : "Jugador X";
+  $("nombre-o").placeholder = "Jugador O";
+  $("nombre-o").hidden = modo === "maquina";
+  $("nombre-maquina").hidden = modo !== "maquina";
   $("puntos-x").textContent = puntos.X;
   $("puntos-o").textContent = puntos.O;
   $("puntos-empate").textContent = puntos.empate;
@@ -171,6 +186,19 @@ document.querySelectorAll("[data-nivel]").forEach((b) =>
     nivel = b.dataset.nivel;
     reiniciarTodo();
   }));
+
+for (const ficha of ["X", "O"]) {
+  const campo = $(`nombre-${ficha.toLowerCase()}`);
+  campo.value = nombres[ficha];
+  campo.addEventListener("change", () => {
+    campo.value = campo.value.trim();
+    guardarNombre(ficha, campo.value);
+    dibujar();
+  });
+  campo.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") campo.blur();
+  });
+}
 
 $("nueva").addEventListener("click", nuevaPartida);
 $("borrar").addEventListener("click", reiniciarTodo);

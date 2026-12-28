@@ -23,11 +23,21 @@
         <button type="button" data-nivel="dificil">Difícil</button>
       </div>
 
-      <dl class="marcador">
-        <div class="x"><dt id="nombre-x"></dt><dd id="puntos-x">0</dd></div>
-        <div><dt>Empates</dt><dd id="puntos-empate">0</dd></div>
-        <div class="o"><dt id="nombre-o"></dt><dd id="puntos-o">0</dd></div>
-      </dl>
+      <div class="marcador">
+        <div class="x">
+          <input id="nombre-x" type="text" maxlength="10" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Nombre del jugador X">
+          <span class="puntos" id="puntos-x">0</span>
+        </div>
+        <div>
+          <span class="nombre">Empates</span>
+          <span class="puntos" id="puntos-empate">0</span>
+        </div>
+        <div class="o">
+          <input id="nombre-o" type="text" maxlength="10" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="Nombre del jugador O">
+          <span class="nombre" id="nombre-maquina">Máquina</span>
+          <span class="puntos" id="puntos-o">0</span>
+        </div>
+      </div>
     </section>
 
     <section class="mesa">
