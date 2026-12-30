@@ -4,11 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TATETI</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="iconos/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="iconos/icono-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#ffd84d">
   <script>
     // Va acá arriba para que la página no aparezca un instante con el otro estilo.
     try {
-      if (localStorage.getItem("tateti-estilo") === "pizarron") document.documentElement.dataset.estilo = "pizarron";
+      const estilo = localStorage.getItem("tateti-estilo");
+      if (["pizarron", "espacio"].includes(estilo)) document.documentElement.dataset.estilo = estilo;
     } catch {}
   </script>
   <link rel="stylesheet" href="estilos.css">
@@ -20,8 +24,30 @@
       <header>
         <h1>Tateti</h1>
         <div class="estilos" role="group" aria-label="Estilo">
-          <button type="button" data-elegir="caramelo" aria-label="Caramelo" title="CARAMELO"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 14 86 86M86 14 14 86"/></svg></button>
-          <button type="button" data-elegir="pizarron" aria-label="Pizarrón" title="PIZARRÓN"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 14 86 86M86 14 14 86"/></svg></button>
+          <button type="button" data-elegir="caramelo" aria-label="Caramelo" title="CARAMELO">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <g transform="rotate(-35 12 12)">
+                <path fill="var(--x)" d="M8 12 1.5 7v10zM16 12l6.5-5v10z"/>
+                <circle fill="var(--o)" cx="12" cy="12" r="5.5"/>
+                <path fill="none" stroke="var(--hoja)" stroke-width="1.6" stroke-linecap="round" d="M10.5 8.5q2 3.5 0 7M13.8 8.5q2 3.5 0 7"/>
+              </g>
+            </svg>
+          </button>
+          <button type="button" data-elegir="pizarron" aria-label="Pizarrón" title="PIZARRÓN">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect fill="var(--hoja)" stroke="var(--marco)" stroke-width="2.4" x="2" y="4" width="20" height="15" rx="1"/>
+              <path fill="none" stroke="var(--x)" stroke-width="1.6" stroke-linecap="round" d="m5.8 8.6 4 4m0-4-4 4"/>
+              <circle fill="none" stroke="var(--o)" stroke-width="1.6" cx="15.2" cy="10.6" r="2.3"/>
+              <path stroke="var(--tinta)" stroke-width="1.8" stroke-linecap="round" d="M13 16h5"/>
+            </svg>
+          </button>
+          <button type="button" data-elegir="espacio" aria-label="Espacio" title="ESPACIO">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle fill="var(--o)" cx="12" cy="12.5" r="5.8"/>
+              <path fill="none" stroke="var(--x)" stroke-width="1.9" stroke-linecap="round" d="M6.8 13.2C3.4 15.6 1.6 17.8 2.3 18.8c1 1.4 6.200-.9 11.700-4.900s8.900-8.400 7.900-9.700c-.7-1-3.300-.2-6.700 1.700"/>
+              <path fill="var(--tinta)" d="m5 2 .8 2.200L8 5l-2.200.8L5 8l-.8-2.200L2 5l2.200-.8zM19.500 17l.6 1.400 1.400.6-1.400.6-.6 1.400-.6-1.400-1.400-.6 1.400-.6z"/>
+            </svg>
+          </button>
         </div>
         <button type="button" class="sonido" id="sonido" aria-label="Sonido" title="SONIDO">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -39,6 +65,7 @@
 
       <div class="opciones" id="dificultad" role="group" aria-label="Dificultad">
         <button type="button" data-nivel="facil">Fácil</button>
+        <button type="button" data-nivel="medio">Medio</button>
         <button type="button" data-nivel="dificil">Difícil</button>
       </div>
 
@@ -61,7 +88,9 @@
 
     <section class="mesa">
       <p class="mensaje" id="mensaje" role="status"></p>
-      <div class="tablero" id="tablero" role="group" aria-label="Tablero"></div>
+      <div class="tablero" id="tablero" role="group" aria-label="Tablero">
+        <svg class="tacha" id="tacha" viewBox="0 0 300 300" aria-hidden="true" hidden><path pathLength="1"/></svg>
+      </div>
       <div class="acciones">
         <button type="button" id="nueva">Nueva partida</button>
         <button type="button" id="borrar">Borrar puntos</button>

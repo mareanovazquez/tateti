@@ -1,5 +1,7 @@
 "use strict";
 
+const $ = (id) => document.getElementById(id);
+
 const LINEAS = [
   [0, 1, 2], [3, 4, 5], [6, 7, 8],
   [0, 3, 6], [1, 4, 7], [2, 5, 8],
@@ -19,6 +21,8 @@ const rival = (ficha) => (ficha === "X" ? "O" : "X");
 
 const libres = (tablero) => tablero.flatMap((c, i) => (c ? [] : [i]));
 
+const conJugada = (tablero, i, ficha) => tablero.map((c, n) => (n === i ? ficha : c));
+
 const lineaGanadora = (tablero) =>
   LINEAS.find(([a, b, c]) => tablero[a] && tablero[a] === tablero[b] && tablero[a] === tablero[c]);
 
@@ -36,15 +40,21 @@ function valorar(tablero, turno) {
 }
 
 function valorJugada(tablero, i, ficha) {
-  const siguiente = tablero.slice();
-  siguiente[i] = ficha;
-  return -valorar(siguiente, rival(ficha));
+  return -valorar(conJugada(tablero, i, ficha), rival(ficha));
 }
+
+// Casilla con la que esa ficha completaría una línea ya mismo, si hay alguna.
+const casillaParaGanar = (tablero, ficha) =>
+  libres(tablero).find((i) => lineaGanadora(conJugada(tablero, i, ficha)));
 
 function elegirJugada(tablero, ficha, nivel) {
   const opciones = libres(tablero);
-  // En fácil juega al azar; en difícil nunca pierde.
+  // En fácil juega al azar. En medio gana o tapa si puede, pero no ve venir una doble amenaza.
+  // En difícil nunca pierde.
   if (nivel === "facil") return alAzar(opciones);
+  if (nivel === "medio") {
+    return casillaParaGanar(tablero, ficha) ?? casillaParaGanar(tablero, rival(ficha)) ?? alAzar(opciones);
+  }
   const valores = opciones.map((i) => valorJugada(tablero, i, ficha));
   const mejor = Math.max(...valores);
   return alAzar(opciones.filter((_, n) => valores[n] === mejor));
@@ -91,29 +101,43 @@ function sonar(nombre) {
 
 /* ---------- Estado ---------- */
 
+const NIVELES = ["facil", "medio", "dificil"];
+
 let modo = "maquina";
 let nivel = "facil";
-let empieza = "X";
-let puntos;
+// Un marcador para cada nivel contra la máquina y otro para jugar de a dos.
+const marcadores = { facil: enCero(), medio: enCero(), dificil: enCero(), dos: enCero() };
+leerPartida();
 const nombres = leerNombres(); // vacío si el jugador no escribió nada
 let tablero;
 let turno;
 let final; // null mientras se juega; después { ganador, linea }
 let espera; // temporizador de la jugada de la máquina
 
+function enCero() {
+  return { X: 0, O: 0, empate: 0 };
+}
+
+const cualMarcador = () => (modo === "dos" ? "dos" : nivel);
+const puntos = () => marcadores[cualMarcador()];
+
+// Se turnan para empezar: X las partidas pares, O las impares.
+const quienEmpieza = () => ((puntos().X + puntos().O + puntos().empate) % 2 ? "O" : "X");
+
 const juegaMaquina = () => modo === "maquina" && turno === "O" && !final;
 
 function nuevaPartida() {
   clearTimeout(espera);
+  $("papelitos")?.remove();
   tablero = Array(9).fill(null);
-  turno = empieza;
+  turno = quienEmpieza();
   final = null;
   continuar();
 }
 
-function reiniciarTodo() {
-  puntos = { X: 0, O: 0, empate: 0 };
-  empieza = "X";
+function borrarPuntos() {
+  marcadores[cualMarcador()] = enCero();
+  guardarPartida();
   nuevaPartida();
 }
 
@@ -123,10 +147,14 @@ function jugar(i) {
   const linea = lineaGanadora(tablero);
   if (linea || !libres(tablero).length) {
     final = { ganador: linea ? turno : null, linea: linea || [] };
-    puntos[final.ganador || "empate"]++;
+    puntos()[final.ganador || "empate"]++;
+    guardarPartida();
     if (!linea) sonar("empate");
-    else sonar(modo === "maquina" && turno === "O" ? "pierde" : "gana");
-    empieza = rival(empieza); // la próxima la empieza el otro
+    else if (modo === "maquina" && turno === "O") sonar("pierde");
+    else {
+      sonar("gana");
+      tirarPapelitos();
+    }
   } else {
     turno = rival(turno);
   }
@@ -158,9 +186,66 @@ function guardarNombre(ficha, nombre) {
   } catch {}
 }
 
+/* ---------- Puntos y opciones guardados ---------- */
+
+function guardarPartida() {
+  try {
+    localStorage.setItem("tateti-partida", JSON.stringify({ modo, nivel, marcadores }));
+  } catch {}
+}
+
+// Se toma solo lo que tenga sentido, por si lo guardado está roto.
+function leerPartida() {
+  try {
+    const guardado = JSON.parse(localStorage.getItem("tateti-partida")) || {};
+    if (guardado.modo === "dos") modo = "dos";
+    if (NIVELES.includes(guardado.nivel)) nivel = guardado.nivel;
+    for (const [cual, marcador] of Object.entries(marcadores)) {
+      for (const clave of Object.keys(marcador)) {
+        const valor = guardado.marcadores?.[cual]?.[clave];
+        if (Number.isSafeInteger(valor) && valor > 0) marcador[clave] = valor;
+      }
+    }
+  } catch {}
+}
+
+/* ---------- Festejo ---------- */
+
+const PAPELITOS = 60;
+const entre = (desde, hasta) => desde + Math.random() * (hasta - desde);
+
+function tirarPapelitos() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const capa = document.createElement("div");
+  capa.id = "papelitos";
+  capa.setAttribute("aria-hidden", "true");
+  for (let n = 0; n < PAPELITOS; n++) {
+    const papelito = document.createElement("i");
+    papelito.style.cssText = `
+      left: ${entre(0, 100)}%;
+      --color: var(--papelito-${(n % 4) + 1});
+      --corrida: ${entre(-80, 80)}px;
+      --giro: ${entre(-900, 900)}deg;
+      animation-duration: ${entre(1.6, 3)}s;
+      animation-delay: ${entre(0.3, 0.9)}s;`;
+    capa.append(papelito);
+  }
+  document.body.append(capa);
+  Promise.allSettled(capa.getAnimations({ subtree: true }).map((a) => a.finished)).then(() => capa.remove());
+}
+
+// Va del centro de la primera casilla al de la última, un poco más largo de cada lado.
+function trazoTacha([desde, , hasta]) {
+  const centro = (i) => [(i % 3) * 100 + 50, Math.floor(i / 3) * 100 + 50];
+  const [x1, y1] = centro(desde);
+  const [x2, y2] = centro(hasta);
+  const dx = Math.sign(x2 - x1) * 30;
+  const dy = Math.sign(y2 - y1) * 30;
+  return `M${x1 - dx} ${y1 - dy}L${x2 + dx} ${y2 + dy}`;
+}
+
 /* ---------- Pantalla ---------- */
 
-const $ = (id) => document.getElementById(id);
 
 const celdas = Array.from({ length: 9 }, (_, i) => {
   const celda = document.createElement("button");
@@ -202,14 +287,18 @@ function dibujar() {
     celda.setAttribute("aria-label", `Fila ${Math.floor(i / 3) + 1}, columna ${(i % 3) + 1}: ${ficha || "libre"}`);
   });
 
+  const hayLinea = Boolean(final?.linea.length);
+  if (hayLinea) $("tacha").firstElementChild.setAttribute("d", trazoTacha(final.linea));
+  $("tacha").toggleAttribute("hidden", !hayLinea);
+
   $("mensaje").textContent = textoMensaje();
   $("nombre-x").placeholder = modo === "maquina" ? "Tu nombre" : "Jugador X";
   $("nombre-o").placeholder = "Jugador O";
   $("nombre-o").hidden = modo === "maquina";
   $("nombre-maquina").hidden = modo !== "maquina";
-  $("puntos-x").textContent = puntos.X;
-  $("puntos-o").textContent = puntos.O;
-  $("puntos-empate").textContent = puntos.empate;
+  $("puntos-x").textContent = puntos().X;
+  $("puntos-o").textContent = puntos().O;
+  $("puntos-empate").textContent = puntos().empate;
   $("dificultad").hidden = modo !== "maquina";
   document.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.modo === modo));
   document.querySelectorAll("[data-nivel]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.nivel === nivel));
@@ -219,14 +308,16 @@ document.querySelectorAll("[data-modo]").forEach((b) =>
   b.addEventListener("click", () => {
     if (b.dataset.modo === modo) return;
     modo = b.dataset.modo;
-    reiniciarTodo();
+    guardarPartida();
+    nuevaPartida();
   }));
 
 document.querySelectorAll("[data-nivel]").forEach((b) =>
   b.addEventListener("click", () => {
     if (b.dataset.nivel === nivel) return;
     nivel = b.dataset.nivel;
-    reiniciarTodo();
+    guardarPartida();
+    nuevaPartida();
   }));
 
 for (const ficha of ["X", "O"]) {
@@ -247,6 +338,9 @@ const botonesEstilo = document.querySelectorAll("[data-elegir]");
 
 function marcarEstilo() {
   botonesEstilo.forEach((b) => b.setAttribute("aria-pressed", b.dataset.elegir === raiz.dataset.estilo));
+  // La barra del celular toma el color del fondo.
+  const fondo = getComputedStyle(raiz).getPropertyValue("--fondo").trim();
+  if (fondo) document.querySelector('meta[name="theme-color"]').content = fondo;
 }
 
 botonesEstilo.forEach((b) =>
@@ -279,6 +373,11 @@ $("sonido").addEventListener("click", () => {
 marcarSonido();
 
 $("nueva").addEventListener("click", nuevaPartida);
-$("borrar").addEventListener("click", reiniciarTodo);
+$("borrar").addEventListener("click", borrarPuntos);
 
-reiniciarTodo();
+nuevaPartida();
+
+// Para jugar sin internet. Abriendo el archivo directo no hace falta (ni se puede).
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sin-internet.js").catch(() => {});
+}

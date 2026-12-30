@@ -11,7 +11,7 @@
   font-display: swap;
 }
 
-/* ---------- Los dos estilos: colores y formas para personalizar ---------- */
+/* ---------- Los tres estilos: colores y formas para personalizar ---------- */
 
 /* También valen para cada botón del selector, que se pinta con su propio estilo. */
 [data-estilo="caramelo"], [data-elegir="caramelo"] {
@@ -26,6 +26,11 @@
   --borde: 3px;
   --radio: 16px;
   --trazo: 20;
+  --tacha: #ff8a00;
+  --papelito-1: #6a2bc4;
+  --papelito-2: #e0357a;
+  --papelito-3: #12a87b;
+  --papelito-4: #ffffff;
 }
 [data-estilo="pizarron"], [data-elegir="pizarron"] {
   --fondo: #1f4a3a;
@@ -39,6 +44,30 @@
   --borde: 2px;
   --radio: 4px;
   --trazo: 10;
+  --marco: #a9713f;
+  --tacha: #d8483f;
+  --papelito-1: #ffe07a;
+  --papelito-2: #ffb3b8;
+  --papelito-3: #a9dcff;
+  --papelito-4: #f4f1e6;
+}
+[data-estilo="espacio"], [data-elegir="espacio"] {
+  --fondo: #14103d;
+  --hoja: #251f66;
+  --hoja-activa: #352d8a;
+  --tinta: #f1efff;
+  --tinta-suave: #c9c3f2;
+  --x: #6be4ff;
+  --o: #ffb454;
+  --ganadora: #4a3db8;
+  --borde: 2px;
+  --radio: 22px;
+  --trazo: 14;
+  --tacha: #ffffff;
+  --papelito-1: #6be4ff;
+  --papelito-2: #ffb454;
+  --papelito-3: #ff8ad8;
+  --papelito-4: #ffffff;
 }
 
 /* Caramelo: casillas sueltas, como botones. */
@@ -50,10 +79,26 @@
 [data-estilo="pizarron"] .tablero {
   gap: 5px;
   background: var(--tinta);
-  border: 12px solid #a9713f;
+  border: 12px solid var(--marco);
   border-radius: 6px;
 }
 [data-estilo="pizarron"] .celda.ganadora { color: var(--fondo); }
+
+/* Espacio: cielo estrellado y fichas de neón. */
+[data-estilo="espacio"] { color-scheme: dark; }
+[data-estilo="espacio"] body {
+  background-image:
+    radial-gradient(circle at 20% 30%, #fff 1.5px, transparent 2px),
+    radial-gradient(circle at 75% 15%, #c9c3f2 1px, transparent 1.5px),
+    radial-gradient(circle at 60% 70%, #fff 1px, transparent 1.5px),
+    radial-gradient(circle at 10% 85%, #6be4ff 1px, transparent 1.5px),
+    radial-gradient(circle at 90% 55%, #ffb454 1.5px, transparent 2px);
+  background-size: 190px 190px;
+}
+[data-estilo="espacio"] .tablero { gap: 10px; }
+[data-estilo="espacio"] .celda { border: 2px solid #5b50c4; border-radius: 26px; }
+[data-estilo="espacio"] .celda.ganadora { border-color: var(--tinta); }
+[data-estilo="espacio"] .celda svg { overflow: visible; filter: drop-shadow(0 0 6px currentColor); }
 
 /* ---------- Base común ---------- */
 
@@ -106,7 +151,7 @@ button {
 }
 button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline-offset: 2px; }
 
-.estilos { --anillo: var(--tinta); display: flex; gap: 12px; margin-right: 12px; }
+.estilos { --anillo: var(--tinta); display: flex; gap: 12px; margin-right: 14px; }
 .estilos button {
   width: 44px;
   padding: 0;
@@ -115,17 +160,16 @@ button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline
   border-width: 2px;
   border-radius: 50%;
   background: var(--fondo);
-  color: var(--x);
 }
 .estilos [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--fondo), 0 0 0 6px var(--anillo); }
-.estilos svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 20; stroke-linecap: round; }
+.estilos svg { width: 30px; }
 
 .sonido { width: 44px; padding: 0; display: grid; place-items: center; border-width: 2px; border-radius: 50%; }
 .sonido svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .sonido .parlante { fill: currentColor; }
 .sonido[aria-pressed="true"] .mudo, .sonido[aria-pressed="false"] .ondas { display: none; }
 
-.opciones, .acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opciones, .acciones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .opciones [aria-pressed="true"] { background: var(--tinta); color: var(--hoja); }
 
 .marcador {
@@ -168,6 +212,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline
 }
 
 .tablero {
+  position: relative;
   aspect-ratio: 1;
   display: grid;
   grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
@@ -195,12 +240,43 @@ button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline
 .celda.x { color: var(--x); }
 .celda.o { color: var(--o); }
 
+/* Línea que tacha las tres fichas. */
+.tacha {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--tacha);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.tacha path { stroke-dasharray: 1; animation: tachar 0.4s 0.15s ease-out backwards; }
+
+#papelitos { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+#papelitos i {
+  position: absolute;
+  top: -20px;
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--color);
+  animation: caer linear both;
+}
+
+@keyframes tachar { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
+@keyframes caer { to { transform: translate(var(--corrida), calc(100vh + 40px)) rotate(var(--giro)) rotateX(var(--giro)); } }
 @keyframes aparecer { from { transform: scale(0.6); opacity: 0; } }
 @media (hover: hover) {
   .celda:not([aria-disabled="true"]):hover { background: var(--hoja-activa); }
 }
-@media (prefers-reduced-motion: reduce) { .celda svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .celda svg, .tacha path { animation: none; } }
 
+@media (max-width: 400px) {
+  h1 { font-size: 1.375rem; letter-spacing: 0.04em; }
+  .estilos { gap: 8px; margin-right: 10px; }
+}
 @media (max-width: 360px) { .mensaje { font-size: 1.25rem; } }
 
 /* Celular acostado o ventana baja: opciones a la izquierda, tablero a la derecha. */
@@ -211,6 +287,7 @@ button:focus-visible, input:focus-visible { outline: 4px solid var(--x); outline
     gap: 32px;
     align-items: center;
   }
+  h1 { font-size: 1.375rem; letter-spacing: 0.04em; }
   .mensaje { font-size: 1rem; }
   .acciones button { font-size: 0.875rem; }
 }
